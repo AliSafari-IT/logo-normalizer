@@ -15,6 +15,11 @@ REPO_DIR="${REPO_DIR:-/var/repos/logo-normalizer}"
 BRANCH="${BRANCH:-main}"
 cd "$REPO_DIR"
 
+# Space first, before anything is written. The workflow has already done this.
+if [[ -z "${SPACE_CHECKED:-}" ]]; then
+  bash scripts/check-space.sh
+fi
+
 # Serialized deploys: if a canceled SSH process is still finishing, the next
 # deploy waits on the lock instead of racing git/compose operations against it.
 DEPLOY_LOCK_FILE="${DEPLOY_LOCK_FILE:-${REPO_DIR}/.vps-deploy.lock}"
@@ -87,7 +92,6 @@ if (( ${#STALE_IMAGES[@]} > 0 )); then
   echo "[deploy $(date -Is)] Removing superseded image tags..."
   docker image rm "${STALE_IMAGES[@]}" >/dev/null 2>&1 || true
 fi
-docker image prune -f >/dev/null 2>&1 || true
 
 echo "[deploy $(date -Is)] Verifying https://asafarim.be/apps/logo-normalizer ..."
 HTTP_CODE="000"

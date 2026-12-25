@@ -18,6 +18,11 @@ function Invoke-Step([string]$Label, [scriptblock]$Action) {
 }
 
 try {
+    # The VPS is shared: stop before the upload if it is short on disk space.
+    Invoke-Step 'Checking disk space on the VPS' {
+        Get-Content -Raw (Join-Path $RepoDir 'scripts/check-space.sh') | ssh vps "tr -d '\r' | bash -s"
+    }
+
     Invoke-Step '1/5 Creating source archive' {
         tar -czf $Archive --exclude=node_modules --exclude=.next --exclude=.git -C $RepoDir .
     }
