@@ -96,6 +96,23 @@ jobs:
           echo "::error::VPS unreachable on :22 after 6 attempts"
           exit 1
 
+      # The VPS is shared with other apps. Low on space: remove what this app no
+      # longer uses; still low: stop here, before anything on the VPS changes.
+      - name: Check out the disk space script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+
+      - name: Check disk space on the VPS
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          timeout: 60s
+          command_timeout: 5m
+          script_path: scripts/check-space.sh
+
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.2.2
         with:
@@ -121,4 +138,4 @@ jobs:
             BOOTSTRAP=".vps-deploy.${IMAGE_TAG}.sh"
             trap 'rm -f "$BOOTSTRAP"' EXIT
             git show "${IMAGE_TAG}:scripts/vps-deploy.sh" > "$BOOTSTRAP"
-            bash "$BOOTSTRAP"
+            SPACE_CHECKED=1 bash "$BOOTSTRAP"
